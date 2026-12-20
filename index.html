@@ -1,0 +1,9 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Webs IA</title>
+<style>body{background:#111318;color:#e8eaf0;font-family:Arial,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh}.caja{max-width:560px;padding:28px;text-align:center}button{display:block;width:100%;margin:12px 0;padding:16px;border:0;border-radius:12px;background:#7c3aed;color:white;font-size:18px;cursor:pointer}p{color:#b8bfcc}</style></head>
+<body><div class="caja"><h1>Webs IA</h1><p id="estado">Buscando la web encendida...</p>
+<button onclick="ir('zimage')">Z-Image</button><button onclick="ir('klein')">Klein</button><button onclick="ir('wan')">Wan video</button><button onclick="ir('hyperflow')">HyperFlow video con sonido</button></div>
+<script>
+async function urlDe(app){const r=await fetch(app+'.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const u=(await r.text()).trim();if(!u.startsWith('https://'))throw 0;return u}
+async function ir(app){document.getElementById('estado').textContent='Conectando...';try{location.href=await urlDe(app)}catch(e){document.getElementById('estado').textContent='Esa web esta apagada o Colab se desconecto. Vuelve en unos minutos.'}}
+const app=new URLSearchParams(location.search).get('app');if(app)ir(app);
+</script></body></html>
