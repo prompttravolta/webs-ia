@@ -1,9 +1,20 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Webs IA</title>
 <style>body{background:#111318;color:#e8eaf0;font-family:Arial,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh}.caja{max-width:560px;padding:28px;text-align:center}button{display:block;width:100%;margin:12px 0;padding:16px;border:0;border-radius:12px;background:#7c3aed;color:white;font-size:18px;cursor:pointer}p{color:#b8bfcc}</style></head>
-<body><div class="caja"><h1>Webs IA</h1><p id="estado">Buscando la web encendida...</p>
-<button onclick="ir('zimage')">Z-Image</button><button onclick="ir('klein')">Klein</button><button onclick="ir('wan')">Wan video</button><button onclick="ir('hyperflow')">HyperFlow video con sonido</button></div>
+<body><div class="caja" id="caja" style="display:none"><h1>Webs IA</h1><p id="estado">Buscando la web encendida...</p><div id="botones"></div></div>
 <script>
-async function urlDe(app){const r=await fetch(app+'.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const u=(await r.text()).trim();if(!u.startsWith('https://'))throw 0;return u}
-async function ir(app){document.getElementById('estado').textContent='Conectando...';try{location.href=await urlDe(app)}catch(e){document.getElementById('estado').textContent='Esa web esta apagada o Colab se desconecto. Vuelve en unos minutos.'}}
-const app=new URLSearchParams(location.search).get('app');if(app)ir(app);
+const APPS={zimage:'Z-Image',klein:'Klein',wan:'Wan video',hyperflow:'HyperFlow video con sonido'};
+async function urlDe(app){const r=await fetch(app+'.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const u=(await r.text()).trim().split(/\s+/)[0];if(!u.startsWith('https://'))throw 0;return u}
+async function viva(u){try{await fetch(u,{mode:'no-cors',cache:'no-store'});return true}catch(e){return false}}
+async function ir(app){try{location.href=await urlDe(app)}catch(e){mostrar([])}}
+function mostrar(activos){const c=document.getElementById('caja');c.style.display='block';const b=document.getElementById('botones');b.innerHTML='';
+ if(!activos.length){document.getElementById('estado').textContent='Esa web esta apagada o Colab se desconecto. Vuelve en unos minutos.';return}
+ document.getElementById('estado').textContent='Elige la web encendida:';
+ activos.forEach(a=>{const btn=document.createElement('button');btn.textContent=APPS[a];btn.onclick=()=>ir(a);b.appendChild(btn)})}
+(async()=>{const app=new URLSearchParams(location.search).get('app');
+ if(app){document.body.innerHTML='<p style="color:#b8bfcc;font-family:Arial">Conectando...</p>';ir(app);return}
+ const checks=await Promise.all(Object.keys(APPS).map(async a=>{try{const u=await urlDe(a);return await viva(u)?a:null}catch(e){return null}}));
+ const activos=checks.filter(Boolean);
+ if(activos.length===1){document.body.innerHTML='<p style="color:#b8bfcc;font-family:Arial">Conectando...</p>';ir(activos[0])}
+ else mostrar(activos);
+})();
 </script></body></html>
