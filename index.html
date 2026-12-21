@@ -1,20 +1,25 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Webs IA</title>
 <style>body{background:#111318;color:#e8eaf0;font-family:Arial,sans-serif;margin:0;display:grid;place-items:center;min-height:100vh}.caja{max-width:560px;padding:28px;text-align:center}button{display:block;width:100%;margin:12px 0;padding:16px;border:0;border-radius:12px;background:#7c3aed;color:white;font-size:18px;cursor:pointer}p{color:#b8bfcc}</style></head>
-<body><div class="caja" id="caja" style="display:none"><h1>Webs IA</h1><p id="estado">Buscando la web encendida...</p><div id="botones"></div></div>
+<body><p id="conectando" style="color:#b8bfcc">Conectando...</p><div class="caja" id="caja" style="display:none"><h1>Webs IA</h1><p id="estado"></p><div id="botones"></div></div>
 <script>
 const APPS={zimage:'Z-Image',klein:'Klein',wan:'Wan video',hyperflow:'HyperFlow video con sonido'};
-async function urlDe(app){const r=await fetch(app+'.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const u=(await r.text()).trim().split(/\s+/)[0];if(!u.startsWith('https://'))throw 0;return u}
-async function viva(u){try{await fetch(u,{mode:'no-cors',cache:'no-store'});return true}catch(e){return false}}
-async function ir(app){try{location.href=await urlDe(app)}catch(e){mostrar([])}}
-function mostrar(activos){const c=document.getElementById('caja');c.style.display='block';const b=document.getElementById('botones');b.innerHTML='';
+const REPO='prompttravolta/webs-ia';
+async function conLimite(url,ms){const c=new AbortController();const t=setTimeout(()=>c.abort(),ms);try{return await fetch(url,{cache:'no-store',signal:c.signal})}finally{clearTimeout(t)}}
+async function urlDe(app){const r=await conLimite(app+'.txt?t='+Date.now(),5000);if(!r.ok)throw 0;const u=(await r.text()).trim().split(/\s+/)[0];if(!u.startsWith('https://'))throw 0;return u}
+async function fechaDe(app,url){const k='fecha:'+app+':'+url;try{const g=+localStorage.getItem(k);if(g>0)return g}catch(e){}try{const r=await conLimite('https://api.github.com/repos/'+REPO+'/commits?path='+app+'.txt&per_page=1',5000);if(!r.ok)return 0;const j=await r.json();const f=Date.parse(j[0].commit.committer.date)||0;try{localStorage.setItem(k,f)}catch(e){}return f}catch(e){return 0}}
+function mostrar(activos){document.getElementById('conectando').style.display='none';const c=document.getElementById('caja');c.style.display='block';const b=document.getElementById('botones');b.innerHTML='';
  if(!activos.length){document.getElementById('estado').textContent='Esa web esta apagada o Colab se desconecto. Vuelve en unos minutos.';return}
  document.getElementById('estado').textContent='Elige la web encendida:';
- activos.forEach(a=>{const btn=document.createElement('button');btn.textContent=APPS[a];btn.onclick=()=>ir(a);b.appendChild(btn)})}
+ activos.forEach(a=>{const btn=document.createElement('button');btn.textContent=APPS[a.app];btn.onclick=()=>location.href=a.url;b.appendChild(btn)})}
 (async()=>{const app=new URLSearchParams(location.search).get('app');
- if(app){document.body.innerHTML='<p style="color:#b8bfcc;font-family:Arial">Conectando...</p>';ir(app);return}
- const checks=await Promise.all(Object.keys(APPS).map(async a=>{try{const u=await urlDe(a);return await viva(u)?a:null}catch(e){return null}}));
- const activos=checks.filter(Boolean);
- if(activos.length===1){document.body.innerHTML='<p style="color:#b8bfcc;font-family:Arial">Conectando...</p>';ir(activos[0])}
- else mostrar(activos);
+ if(app&&APPS[app]){try{location.href=await urlDe(app)}catch(e){mostrar([])}return}
+ const candidatos=(await Promise.all(Object.keys(APPS).map(async a=>{try{const url=await urlDe(a);return{app:a,url,fecha:await fechaDe(a,url)}}catch(e){return null}}))).filter(Boolean);
+ if(!candidatos.length){mostrar([]);return}
+ // La URL vieja de un Colab apagado queda guardada en su .txt.
+ // Por eso manda la actualizada mas recientemente: ese es el ultimo Colab abierto.
+ const conFecha=candidatos.filter(c=>c.fecha>0);
+ if(conFecha.length){conFecha.sort((a,b)=>b.fecha-a.fecha);location.href=conFecha[0].url;return}
+ if(candidatos.length===1){location.href=candidatos[0].url;return}
+ mostrar(candidatos);
 })();
 </script></body></html>
